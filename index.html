@@ -16,6 +16,7 @@
     --line: #dde4e9;
     --accent: #0a7bbd;
     --accent-dark: #075f93;
+    --locked: #6b7780;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -26,6 +27,7 @@
       --line: #263742;
       --accent: #2a9de0;
       --accent-dark: #1b82c2;
+      --locked: #3d4d58;
     }
   }
   * { box-sizing: border-box; margin: 0; }
@@ -72,6 +74,7 @@
     transition: background .2s;
   }
   .cta:hover { background: var(--accent-dark); }
+  .cta.locked, .cta.locked:hover { background: var(--locked); cursor: not-allowed; }
   .cta:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   .note { font-size: .78rem; color: var(--muted); margin-top: 8px; }
   ul { list-style: none; padding: 0; margin: 24px 0 4px; text-align: left; }
@@ -113,13 +116,13 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '988659920468448');
+fbq('init', '2262873797601224');
 fbq('track', 'PageView');
 </script>
 <noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=988659920468448&ev=PageView&noscript=1"
+src="https://www.facebook.com/tr?id=2262873797601224&ev=PageView&noscript=1"
 /></noscript>
-<!-- End Meta Pixel Code -->  
+<!-- End Meta Pixel Code -->
 </head>
 <body>
 <main>
@@ -127,9 +130,9 @@ src="https://www.facebook.com/tr?id=988659920468448&ev=PageView&noscript=1"
   <h1>Badshah Broking</h1>
   <p class="sub">शेयर बाज़ार की जानकारी और ट्रेडिंग एजुकेशन</p>
 
-  <a id="tg" class="cta" href="https://telegram.me/+LHVS611l2BhlOWE1" target="_blank" rel="noopener">
+  <a id="tg" class="cta locked" role="button" aria-disabled="true" target="_blank" rel="noopener">
     <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M16 8a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM6.79 10.89l-.27 3.67c.39 0 .56-.17.77-.38l1.85-1.76 3.84 2.8c.7.39 1.19.19 1.36-.65l2.47-11.59c.22-.98-.35-1.37-1.05-1.14L1.13 6.24c-.95.37-.93.9-.17 1.14l3.57 1.11 8.3-5.23c.39-.26.74-.12.45.14L6.79 10.89z"/></svg>
-    टेलीग्राम चैनल जॉइन करें
+    <span id="tgl" aria-live="polite">PLEASE WAIT...</span>
   </a>
   <p class="note">Free to join. Opens in Telegram.</p>
 
@@ -152,17 +155,69 @@ src="https://www.facebook.com/tr?id=988659920468448&ev=PageView&noscript=1"
 </main>
 
 <script>
-  // Fire Lead once per session when the Telegram button is clicked
-  document.getElementById('tg').addEventListener('click', function () {
+(function () {
+  var btn = document.getElementById('tg');
+  var label = document.getElementById('tgl');
+  var READY_TEXT = 'टेलीग्राम चैनल जॉइन करें';        // normal label after unlock
+  var LINK = ['https://telegram.me/', '+LHVS611l2BhlOWE1'].join(''); // not in the HTML until verified
+
+  var timeOk = false, acted = false, unlocked = false, moves = 0;
+
+  // Bot / headless detection
+  var ua = navigator.userAgent || '';
+  var isBot =
+    navigator.webdriver === true ||
+    !!(window.callPhantom || window._phantom || window.phantom) ||
+    /HeadlessChrome|PhantomJS|Selenium|Puppeteer|Playwright|bot|crawl|spider|slurp|scrapy|python|curl|wget|httpclient|facebookexternalhit|lighthouse/i.test(ua);
+
+  function setLabel(t) { if (label.textContent !== t) label.textContent = t; }
+
+  function update() {
+    if (isBot || unlocked) return;
+    if (timeOk && acted) { unlock(); }
+    else { setLabel(timeOk ? 'SCROLL OR TAP TO CONTINUE' : 'PLEASE WAIT...'); }
+  }
+
+  function unlock() {
+    unlocked = true;
+    btn.href = LINK;
+    btn.classList.remove('locked');
+    btn.removeAttribute('role');
+    btn.removeAttribute('aria-disabled');
+    setLabel(READY_TEXT);
+  }
+
+  function markActed() {
+    if (acted) return;
+    acted = true;
+    update();
+  }
+
+  if (!isBot) {
+    setTimeout(function () { timeOk = true; update(); }, 3000);
+
+    var opts = { passive: true };
+    window.addEventListener('touchstart', markActed, opts);
+    window.addEventListener('scroll', markActed, opts);
+    window.addEventListener('keydown', markActed, opts);
+    window.addEventListener('mousemove', function () {
+      if (++moves > 5) markActed();
+    }, opts);
+  }
+
+  btn.addEventListener('click', function (e) {
+    // Ignore scripted clicks, locked state, and bots
+    if (!e.isTrusted || !unlocked || isBot) { e.preventDefault(); return; }
     try {
       if (!sessionStorage.getItem('lead_sent')) {
         sessionStorage.setItem('lead_sent', '1');
         if (window.fbq) fbq('track', 'Lead');
       }
-    } catch (e) {
+    } catch (err) {
       if (window.fbq) fbq('track', 'Lead');
     }
   });
+})();
 </script>
 </body>
 </html>
